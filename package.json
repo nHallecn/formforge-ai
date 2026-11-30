@@ -10,7 +10,7 @@
     "test": "playwright test",
     "repair": "node scripts/repair.mjs",
     "test:contract": "node --test tests/repair-contract.test.mjs",
-    "test:all": "npm run test:contract && npm run test:benchmark && npm run test:source && npm run test:integrity && npm run test:apply && npm test",
+    "test:all": "npm run test:contract && npm run test:benchmark && npm run test:source && npm run test:integrity && npm run test:apply && npm run test:delivery && npm test",
     "benchmark": "node scripts/benchmark.mjs",
     "test:benchmark": "node --test tests/benchmark.test.mjs",
     "test:browser": "playwright test tests/browser-verifier.spec.js",
@@ -19,7 +19,9 @@
     "source:verify": "node scripts/source-browser-verify.mjs",
     "test:integrity": "node --test tests/source-integrity.test.mjs",
     "source:apply": "node scripts/apply-repair.mjs",
-    "test:apply": "node --test tests/apply-gate.test.mjs"
+    "test:apply": "node --test tests/apply-gate.test.mjs",
+    "source:pr": "node scripts/publish-repair.mjs",
+    "test:delivery": "node --test tests/github-delivery.test.mjs"
   },
   "dependencies": {
     "@vitejs/plugin-react": "^4.7.0",
