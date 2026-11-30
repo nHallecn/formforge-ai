@@ -62,3 +62,43 @@ The live benchmark now loads **each** generated candidate in a fresh Chromium pa
 `npm run test:browser` runs the verification oracle with a *handwritten fixture*, including a deliberately defective candidate. CI does not call the model. `npm run benchmark` runs real model calls, requires the API key and installed Chromium, and writes local evidence to the gitignored results directory.
 
 This is still **not** a source-code patcher; generated JSON configures trusted React code. The success message is client-side only and does not prove server persistence. Automated axe checks are not complete accessibility certification.
+
+## Review-only JSX source repair (next vertical slice)
+
+`src/fixtures/ScholarshipForm.jsx` is a deliberately broken standalone React component. `npm run source:patch` sends that authorized fixture to the configured AI model and validates the returned declarative repair. A deterministic React JSX code generator then creates **real source code**, a unified diff, and a hash-bound manifest under the gitignored `repair-artifacts/` directory.
+
+```bash
+OPENAI_API_KEY=... npm run source:patch
+npm run test:source
+```
+
+No generated patch is automatically applied or committed. The original source file is left intact. The script only supports the named fixture and refuses unexpected source preconditions, fields or model-supplied JavaScript. It checks JSX syntax using Vite's esbuild transformation. **Syntax validation is not browser verification:** the manifest deliberately marks `checks.browser=false` and `approved=false`. A separate browser-runner for this exact generated JSX and authorized apply/PR workflow are still outstanding. CI generates the patch with a handwritten fixture; it does not demonstrate live AI success.
+
+## Actual generated JSX browser verification
+
+After `npm run source:patch`, run `npm run source:verify`. This checks SHA-256 integrity against the original fixture and the generated source, diff, HTML preview and React entry point **before** browser execution. It then serves a local preview, imports the generated JSX module, runs axe checks against WCAG 2/2.1 A/AA tags, verifies label associations, blocks required-field and invalid-email submission, and confirms keyboard-driven client-side success.
+
+On completion, the untracked `repair-artifacts/browser-evidence.json` includes case-level checks, failure messages, and the generated source hash. **No original code is modified and no patch is auto-applied.** The original manifest stays `approved:false` and `checks.browser:false`; the separate evidence report holds the browser result.
+
+```bash
+CI=true npm run source:patch -- --fixture=known  # handwritten reference for tests
+npm run source:verify
+npm run test:integrity
+```
+
+CI exercises this with a handwritten known-good candidate, not a genuine AI response. Live AI model scoring, validation against unfamiliar source files and strong process/container isolation remain future work. Never use this local Vite browser runner to execute third-party repository scripts or arbitrary LLM-authored JavaScript.
+
+## Review, verify, then explicitly apply (fixture only)
+
+Once a source patch has been generated, inspect `repair-artifacts/ScholarshipForm.patch`. The application command **always re-runs the actual generated JSX through Chromium** and checks the integrity of the original, generated file, preview and patch before overwriting the one authorized fixture.
+
+```bash
+OPENAI_API_KEY=... npm run source:patch
+npm run source:verify
+# Inspect repair-artifacts/ScholarshipForm.patch
+npm run source:apply -- --approve
+```
+
+No approval flag means no write. Failed browser tests, stale source hashes, changed artifacts, or a missing check block application. An untracked `repair-artifacts/apply-receipt.json` records the before/after hashes and evidence linkage. **This does not create a GitHub PR, does not modify arbitrary repositories and does not prove successful AI repair without a real model run.** CI checks the apply gate against a temporary fixture with synthetic evidence but explicitly prohibits invoking the real approval CLI.
+
+Security boundary: this is designed only for the named, user-controlled source fixture. Do not run it on untrusted repositories. Browser checks are automated and do not certify full accessibility.
