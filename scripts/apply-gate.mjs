@@ -1,4 +1,4 @@
-import { readFile, writeFile, rename, stat } from 'node:fs/promises';
+import { readFile, writeFile, rename, lstat } from 'node:fs/promises';
 import { dirname, resolve, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { inspectPatch } from './source-browser-verify.mjs';
@@ -38,8 +38,8 @@ export async function applyVerifiedFixture({ root, evidence, approved }) {
   const target = resolve(root, SOURCE_PATH);
   // This function should only run on a caller-controlled checkout, not a
   // third-party repository. Reject symlink targets and nonregular files.
-  const info = await stat(target);
-  if (!info.isFile()) throw Error('Target is not a regular file');
+  const info = await lstat(target);
+  if (!info.isFile() || info.isSymbolicLink()) throw Error('Target is not a regular file');
   const prior = await readFile(target, 'utf8');
   if (sha256(prior) !== manifest.originalSha256) throw Error('Source has changed since verification');
   const tmp = join(dirname(target), '.formforge-' + randomUUID() + '.tmp');
