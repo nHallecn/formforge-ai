@@ -87,3 +87,18 @@ npm run test:integrity
 ```
 
 CI exercises this with a handwritten known-good candidate, not a genuine AI response. Live AI model scoring, validation against unfamiliar source files and strong process/container isolation remain future work. Never use this local Vite browser runner to execute third-party repository scripts or arbitrary LLM-authored JavaScript.
+
+## Review, verify, then explicitly apply (fixture only)
+
+Once a source patch has been generated, inspect `repair-artifacts/ScholarshipForm.patch`. The application command **always re-runs the actual generated JSX through Chromium** and checks the integrity of the original, generated file, preview and patch before overwriting the one authorized fixture.
+
+```bash
+OPENAI_API_KEY=... npm run source:patch
+npm run source:verify
+# Inspect repair-artifacts/ScholarshipForm.patch
+npm run source:apply -- --approve
+```
+
+No approval flag means no write. Failed browser tests, stale source hashes, changed artifacts, or a missing check block application. An untracked `repair-artifacts/apply-receipt.json` records the before/after hashes and evidence linkage. **This does not create a GitHub PR, does not modify arbitrary repositories and does not prove successful AI repair without a real model run.** CI checks the apply gate against a temporary fixture with synthetic evidence but explicitly prohibits invoking the real approval CLI.
+
+Security boundary: this is designed only for the named, user-controlled source fixture. Do not run it on untrusted repositories. Browser checks are automated and do not certify full accessibility.
