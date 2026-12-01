@@ -19,6 +19,7 @@ jobs:
       - run: npm run test:source
       - run: npm run test:integrity
       - run: npm run test:apply
+      - run: npm run test:delivery
       - name: Generate a review-only patch from handwritten fixture
         run: CI=true npm run source:patch -- --fixture=known
       - name: Verify generated JSX in Chromium (handwritten fixture)

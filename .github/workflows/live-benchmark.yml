@@ -1,0 +1,48 @@
+name: Live AI repair benchmark (manual)
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: 'OpenAI model ID (defaults to gpt-4o-mini)'
+        required: false
+        type: string
+        default: 'gpt-4o-mini'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: formforge-live-benchmark
+  cancel-in-progress: false
+
+jobs:
+  genuine-model-benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      FORMFORGE_MODEL: ${{ inputs.model }}
+    steps:
+      - name: Require configured model credentials
+        run: |
+          if [ -z "$OPENAI_API_KEY" ]; then
+            echo "::error::Add OPENAI_API_KEY as a repository Actions secret before running a genuine benchmark"
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm install --package-lock-only
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Evaluate five real model responses in Chromium
+        run: npm run benchmark
+      - name: Preserve original case-level evidence even on a failed score
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: formforge-live-model-benchmark
+          path: benchmark-results/latest.json
+          if-no-files-found: warn
+          retention-days: 14

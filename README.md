@@ -102,3 +102,28 @@ npm run source:apply -- --approve
 No approval flag means no write. Failed browser tests, stale source hashes, changed artifacts, or a missing check block application. An untracked `repair-artifacts/apply-receipt.json` records the before/after hashes and evidence linkage. **This does not create a GitHub PR, does not modify arbitrary repositories and does not prove successful AI repair without a real model run.** CI checks the apply gate against a temporary fixture with synthetic evidence but explicitly prohibits invoking the real approval CLI.
 
 Security boundary: this is designed only for the named, user-controlled source fixture. Do not run it on untrusted repositories. Browser checks are automated and do not certify full accessibility.
+
+## GitHub delivery: draft PR only, after fresh verification and approval
+
+`npm run source:pr -- --approve` **always re-runs Chromium verification** before making a GitHub API call. It then checks that the selected base branch in the authorized repository `nHallecn/formforge-ai` contains the exact source file whose hash was tested, creates a fresh `formforge/verified-*` branch, commits one approved fixture replacement and creates a **draft** pull request. There is no automatic merge.
+
+```bash
+# Generate a patch with a real model (billed API call):
+OPENAI_API_KEY=... npm run source:patch
+# Review repair-artifacts/ScholarshipForm.patch, then supply a scoped token:
+GITHUB_TOKEN=... FORMFORGE_BASE_BRANCH=main npm run source:pr -- --approve
+```
+
+For now this is **only** the named scholarship fixture in the named repository. It cannot publish patches to any other file or repository. The chosen base must contain the original fixture verbatim; until the stacked implementation PRs are merged into `main`, publishing against `main` will correctly fail. For temporary testing on a feature branch, set `FORMFORGE_BASE_BRANCH` to a known branch containing the fixture.
+
+Use a short-lived GitHub token with repository contents and pull-request permissions, preferably restricted to this repository. Never commit or share tokens. The unit tests use mocked HTTP transport and do not publish branches or use credentials. The requested review is still mandatory. GitHub delivery of a form **does not** constitute a genuine model-success benchmark.
+
+The pull request is a draft for human review. If the PR API request fails after branch creation, the branch may remain for manual inspection; the system never force-updates or merges it.
+
+## Run a genuine model benchmark from GitHub Actions
+
+Once this integration reaches `main`, open **Actions → Live AI repair benchmark (manual) → Run workflow**. First add a repository **Actions secret** named `OPENAI_API_KEY` in GitHub Settings → Secrets and variables → Actions. Do **not** put the key into this repository, workflow inputs, pull request comments, or a chat message.
+
+The manually triggered workflow calls the actual OpenAI API for five fixture cases, runs each candidate in Chromium, scores the semantic labels and browser behavior, and uploads `formforge-live-model-benchmark` with the complete per-case JSON evidence for 14 days. Failures count toward the overall result and are preserved as evidence; it never substitutes handwritten fixtures for live model output.
+
+**Benchmark not run / secret not configured is not a passing result.** No model accuracy claim is justified until you review the uploaded real-run report. The benchmark still uses a fixed three-field schema and a trusted React renderer; it does not measure general repository patching or production accessibility certification.
