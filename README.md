@@ -119,3 +119,11 @@ For now this is **only** the named scholarship fixture in the named repository. 
 Use a short-lived GitHub token with repository contents and pull-request permissions, preferably restricted to this repository. Never commit or share tokens. The unit tests use mocked HTTP transport and do not publish branches or use credentials. The requested review is still mandatory. GitHub delivery of a form **does not** constitute a genuine model-success benchmark.
 
 The pull request is a draft for human review. If the PR API request fails after branch creation, the branch may remain for manual inspection; the system never force-updates or merges it.
+
+## Run a genuine model benchmark from GitHub Actions
+
+Once this integration reaches `main`, open **Actions → Live AI repair benchmark (manual) → Run workflow**. First add a repository **Actions secret** named `OPENAI_API_KEY` in GitHub Settings → Secrets and variables → Actions. Do **not** put the key into this repository, workflow inputs, pull request comments, or a chat message.
+
+The manually triggered workflow calls the actual OpenAI API for five fixture cases, runs each candidate in Chromium, scores the semantic labels and browser behavior, and uploads `formforge-live-model-benchmark` with the complete per-case JSON evidence for 14 days. Failures count toward the overall result and are preserved as evidence; it never substitutes handwritten fixtures for live model output.
+
+**Benchmark not run / secret not configured is not a passing result.** No model accuracy claim is justified until you review the uploaded real-run report. The benchmark still uses a fixed three-field schema and a trusted React renderer; it does not measure general repository patching or production accessibility certification.
